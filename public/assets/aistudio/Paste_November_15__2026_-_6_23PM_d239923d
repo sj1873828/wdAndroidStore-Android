@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<title>Android Store</title>
+<link rel="icon" href="https://upload.wikimedia.org/wikipedia/commons/d/d7/Android_robot.svg" type="image/svg+xml">
+<style>
+/* ============ VARIABLES iOS ============ */
+:root{
+  --bg:#F2F2F7; --card:#FFFFFF; --label:#000000;
+  --secondary:rgba(60,60,67,.6); --tertiary:rgba(60,60,67,.3);
+  --sep:rgba(60,60,67,.15); --fill:rgba(118,118,128,.12); --fill2:rgba(118,118,128,.22);
+  --blue:#007AFF; --red:#FF3B30; --green:#34C759;
+  --nav:rgba(242,242,247,.82); --shadow:0 1px 3px rgba(0,0,0,.07);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#000000; --card:#1C1C1E; --label:#FFFFFF;
+    --secondary:rgba(235,235,245,.6); --tertiary:rgba(235,235,245,.3);
+    --sep:rgba(84,84,88,.5); --fill:rgba(118,118,128,.24); --fill2:rgba(118,118,128,.36);
+    --blue:#0A84FF; --red:#FF453A; --green:#30D158;
+    --nav:rgba(18,18,18,.82); --shadow:none;
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  background:var(--bg);color:var(--label);font-size:17px;line-height:1.4;
+}
+body.locked{overflow:hidden}
+button{font:inherit;border:0;background:none;color:inherit;cursor:pointer;padding:0}
+button:active{opacity:.6}
+input,textarea{font:inherit;color:var(--label)}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em;background:var(--fill);padding:1px 5px;border-radius:5px}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+svg{display:block;flex:none}
+
+/* ============ NAVBAR ============ */
+.navbar{
+  position:sticky;top:0;z-index:30;background:var(--nav);
+  -webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
+  border-bottom:.5px solid var(--sep);
+}
+.nav-inner{max-width:720px;margin:0 auto;padding:0 16px;height:52px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.nav-title{font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav-actions{display:flex;gap:10px}
+.icon-btn{width:34px;height:34px;border-radius:50%;background:var(--fill);display:flex;align-items:center;justify-content:center;color:var(--blue);transition:transform .15s}
+.icon-btn:active{transform:scale(.92)}
+.icon-btn.spin svg{animation:rot 1s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+.back-btn{display:flex;align-items:center;gap:2px;color:var(--blue);font-size:17px;min-width:76px}
+.back-btn:active{opacity:.5}
+
+/* ============ TÍTULO GRANDE + BUSCADOR ============ */
+.large-title{padding:14px 0 4px}
+.large-title h1{margin:0;font-size:34px;font-weight:700;letter-spacing:-.5px}
+.large-title p{margin:2px 0 0;font-size:15px;color:var(--secondary)}
+.search-row{display:flex;gap:10px;align-items:center;padding:10px 0 14px}
+.search-field{
+  flex:1;display:flex;align-items:center;gap:8px;background:var(--card);
+  border-radius:12px;padding:0 12px;height:40px;box-shadow:var(--shadow);color:var(--tertiary);
+}
+.search-field input{flex:1;border:0;outline:none;background:none;font-size:17px;height:100%}
+.search-field input::placeholder{color:var(--tertiary)}
+.filter-btn{width:40px;height:40px;border-radius:50%;background:var(--card);box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center;color:var(--blue);transition:transform .15s}
+.filter-btn:active{transform:scale(.92)}
+
+/* ============ LISTA DE APPS ============ */
+.group{background:var(--card);border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
+.app-row{display:flex;align-items:center;gap:14px;padding:12px 16px;cursor:pointer;position:relative;transition:background .15s}
+.app-row:active{background:var(--fill)}
+.app-row:not(:last-child)::after{content:"";position:absolute;left:86px;right:0;bottom:0;height:.5px;background:var(--sep)}
+.app-icon{width:58px;height:58px;border-radius:14px;overflow:hidden;flex:none;background:var(--fill);border:.5px solid var(--sep);display:flex;align-items:center;justify-content:center}
+.app-icon img{width:100%;height:100%;object-fit:cover}
+.app-icon.letter{color:#fff;font-size:26px;font-weight:700;border:0}
+.app-meta{flex:1;min-width:0}
+.app-name{font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app-sub{font-size:13px;color:var(--secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.install-btn{
+  flex:none;background:var(--fill);color:var(--blue);font-size:15px;font-weight:700;
+  padding:6px 16px;border-radius:999px;min-width:82px;text-align:center;transition:transform .15s;
+}
+.install-btn:active{transform:scale(.94);background:var(--fill2)}
+.install-btn.big{font-size:16px;padding:8px 22px}
+.footnote{text-align:center;font-size:12px;color:var(--tertiary);padding:18px 0 40px}
+
+/* Skeleton / vacío / error */
+.skel-row{display:flex;gap:14px;padding:12px 16px;align-items:center}
+.skel{background:var(--fill);border-radius:8px;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+.empty{padding:52px 20px;text-align:center;color:var(--secondary)}
+.empty svg{margin:0 auto 14px;color:var(--tertiary)}
+.empty h3{margin:0 0 6px;font-size:18px;color:var(--label)}
+.empty p{margin:0 0 18px;font-size:14px}
+.pill-btn{background:var(--fill);color:var(--blue);font-weight:600;font-size:15px;padding:9px 20px;border-radius:999px}
+
+/* ============ PÁGINA DE DETALLE ============ */
+.detail-page{
+  position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;
+  transform:translateX(100%);transition:transform .38s cubic-bezier(.32,.72,0,1);
+  -webkit-overflow-scrolling:touch;
+}
+.detail-page.open{transform:translateX(0)}
+.detail-content{max-width:720px;margin:0 auto;padding:16px 16px calc(40px + env(safe-area-inset-bottom))}
+.detail-head{display:flex;gap:18px;align-items:flex-start;padding:6px 0 18px}
+.detail-head .app-icon{width:104px;height:104px;border-radius:24px;font-size:46px;box-shadow:var(--shadow)}
+.detail-head-meta{flex:1;min-width:0;padding-top:2px}
+.detail-head-meta h1{margin:0 0 3px;font-size:22px;font-weight:700;line-height:1.2;word-break:break-word}
+.detail-head-meta .cat{font-size:14px;color:var(--secondary);margin-bottom:12px}
+.dl-hint{font-size:11px;color:var(--tertiary);margin-top:6px}
+.stats-strip{display:flex;background:var(--card);border-radius:16px;box-shadow:var(--shadow);margin-bottom:24px;overflow:hidden}
+.stat{flex:1;text-align:center;padding:12px 4px}
+.stat+.stat{border-left:.5px solid var(--sep)}
+.stat .k{font-size:11px;font-weight:600;letter-spacing:.4px;color:var(--tertiary);text-transform:uppercase}
+.stat .v{font-size:15px;font-weight:600;margin-top:3px;color:var(--secondary)}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;margin:0 4px 10px}
+.section-head h2{margin:0;font-size:20px;font-weight:700}
+.link-btn{color:var(--blue);font-size:16px}
+section{margin-bottom:26px}
+
+/* Markdown renderizado */
+.md-card{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:16px;font-size:15px;line-height:1.55;overflow-wrap:break-word}
+.md-card h1{font-size:21px;margin:.4em 0 .3em}.md-card h2{font-size:18px;margin:.5em 0 .3em}
+.md-card h3{font-size:16px;margin:.5em 0 .3em}.md-card h4,.md-card h5,.md-card h6{font-size:15px;margin:.5em 0 .3em}
+.md-card p{margin:.45em 0}.md-card ul,.md-card ol{margin:.4em 0;padding-left:22px}
+.md-card li{margin:.2em 0}
+.md-card a{color:var(--blue);text-decoration:none}
+.md-card img{max-width:100%;border-radius:10px;margin:.3em 0}
+.md-card blockquote{margin:.5em 0;padding:6px 12px;border-left:3px solid var(--blue);background:var(--fill);border-radius:0 8px 8px 0;color:var(--secondary)}
+.md-card pre{background:var(--fill);border-radius:10px;padding:12px;overflow-x:auto;margin:.5em 0}
+.md-card pre code{background:none;padding:0;font-size:13px}
+.md-card hr{border:0;border-top:.5px solid var(--sep);margin:1em 0}
+.md-card del{color:var(--secondary)}
+.md-loading{display:flex;justify-content:center;padding:24px}
+.spinner{width:24px;height:24px;border:3px solid var(--fill2);border-top-color:var(--secondary);border-radius:50%;animation:rot .8s linear infinite}
+
+/* Editor Markdown */
+.seg{display:flex;background:var(--fill);border-radius:9px;padding:2px;margin-bottom:10px}
+.seg button{flex:1;padding:6px;border-radius:7px;font-size:13px;font-weight:600;color:var(--secondary)}
+.seg button.on{background:var(--card);color:var(--label);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+#mdTextarea{
+  width:100%;min-height:240px;resize:vertical;border:0;outline:none;background:var(--card);
+  border-radius:12px;padding:14px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:14px;line-height:1.5;box-shadow:var(--shadow);
+}
+.editor-actions{display:flex;gap:10px;margin-top:12px}
+.btn-gray{flex:1;background:var(--fill);color:var(--label);font-weight:600;font-size:16px;padding:12px;border-radius:12px}
+.btn-blue{flex:1;background:var(--blue);color:#fff;font-weight:600;font-size:16px;padding:12px;border-radius:12px}
+
+/* Versiones */
+.ver-row{display:flex;align-items:center;gap:10px;padding:12px 16px;position:relative}
+.ver-row:not(:last-child)::after{content:"";position:absolute;left:16px;right:0;bottom:0;height:.5px;background:var(--sep)}
+.ver-meta{flex:1;min-width:0}
+.ver-name{font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ver-sub{font-size:13px;color:var(--secondary);margin-top:1px}
+.badge{font-size:11px;font-weight:700;color:var(--green);background:rgba(52,199,89,.14);padding:2px 8px;border-radius:999px}
+.round-btn{width:32px;height:32px;border-radius:50%;background:var(--fill);display:flex;align-items:center;justify-content:center;transition:transform .15s}
+.round-btn:active{transform:scale(.9)}
+.round-btn.dl{color:var(--blue)}
+.round-btn.trash{color:var(--red)}
+
+/* Información */
+.info-row{display:flex;justify-content:space-between;gap:14px;padding:12px 16px;font-size:15px;position:relative}
+.info-row:not(:last-child)::after{content:"";position:absolute;left:16px;right:0;bottom:0;height:.5px;background:var(--sep)}
+.info-row .k{color:var(--secondary);flex:none}
+.info-row .v{text-align:right;word-break:break-all}
+
+/* ============ SHEETS (hojas iOS) ============ */
+.backdrop{position:fixed;inset:0;background:rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .3s;z-index:60}
+.backdrop.show{opacity:1;pointer-events:auto}
+.sheet{
+  position:fixed;left:0;right:0;bottom:0;z-index:61;max-width:720px;margin:0 auto;
+  background:var(--bg);border-radius:20px 20px 0 0;max-height:92vh;display:flex;flex-direction:column;
+  transform:translateY(105%);transition:transform .38s cubic-bezier(.32,.72,0,1);
+  box-shadow:0 -8px 40px rgba(0,0,0,.2);
+}
+.sheet.show{transform:translateY(0)}
+.grabber{width:36px;height:5px;border-radius:3px;background:var(--fill2);margin:8px auto 0;flex:none}
+.sheet-header{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;flex:none}
+.sheet-header h2{margin:0;font-size:17px;font-weight:600}
+.sheet-cancel{color:var(--blue);font-size:17px;min-width:70px;text-align:left}
+.sheet-body{overflow-y:auto;padding:0 16px;flex:1;-webkit-overflow-scrolling:touch}
+.sheet-footer{flex:none;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:.5px solid var(--sep)}
+.primary-btn{width:100%;background:var(--blue);color:#fff;font-size:17px;font-weight:600;padding:14px;border-radius:14px;transition:transform .15s}
+.primary-btn:active{transform:scale(.98)}
+.primary-btn:disabled{opacity:.4}
+.path-info{background:var(--fill);border-radius:10px;padding:10px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--secondary);word-break:break-all;margin-bottom:16px}
+.form-group{margin-bottom:16px}
+.form-group>label{display:block;font-size:13px;font-weight:600;color:var(--secondary);text-transform:uppercase;letter-spacing:.3px;margin:0 4px 6px}
+.form-group input[type=text],.form-group input[type=url],.form-group textarea{
+  width:100%;border:0;outline:none;background:var(--fill);border-radius:10px;padding:12px;font-size:17px;
+}
+.form-group input:focus,.form-group textarea:focus{box-shadow:0 0 0 2px rgba(0,122,255,.35)}
+.form-group textarea{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;min-height:130px;resize:vertical}
+.hint{font-size:12px;color:var(--tertiary);margin:5px 4px 0}
+.hint.ok{color:var(--green)}
+.file-row{display:flex;align-items:center;gap:10px;background:var(--fill);border-radius:10px;padding:12px;cursor:pointer;color:var(--blue);margin-top:8px}
+.file-row span{color:var(--secondary);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.file-row.has span{color:var(--label);font-weight:500}
+.status{font-size:14px;color:var(--secondary);padding:4px 4px 14px;line-height:1.6}
+.status.ok{color:var(--green)}.status.err{color:var(--red)}
+
+/* Action sheet */
+.action-sheet{
+  position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:71;
+  max-width:500px;margin:0 auto;transform:translateY(120%);transition:transform .32s cubic-bezier(.32,.72,0,1);
+}
+.action-sheet.show{transform:translateY(0)}
+.as-group{background:var(--card);border-radius:14px;overflow:hidden;margin-bottom:8px;
+  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.as-header{padding:14px 16px;text-align:center;border-bottom:.5px solid var(--sep)}
+.as-title{font-size:13px;font-weight:600;color:var(--secondary)}
+.as-msg{font-size:13px;color:var(--secondary);margin-top:4px}
+.as-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:16px;font-size:19px;color:var(--blue);border-top:.5px solid var(--sep)}
+.as-btn:first-child{border-top:0}
+.as-header+.as-btn{border-top:0}
+.as-btn.destructive{color:var(--red)}
+.as-btn.cancel{font-weight:600}
+.as-btn:active{background:var(--fill)}
+
+/* Toast */
+.toast{
+  position:fixed;top:calc(env(safe-area-inset-top) + 12px);left:50%;transform:translate(-50%,-16px);
+  z-index:80;background:rgba(28,28,30,.92);color:#fff;font-size:14px;font-weight:600;
+  padding:10px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:all .3s;
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);max-width:88vw;text-align:center;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.err{background:rgba(255,59,48,.95)}
+</style>
+</head>
+<body>
+
+<!-- ============ VISTA PRINCIPAL ============ -->
+<header class="navbar">
+  <div class="nav-inner">
+    <div class="nav-title">Android Store</div>
+    <div class="nav-actions">
+      <button class="icon-btn" id="refreshBtn" aria-label="Actualizar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+      </button>
+      <button class="icon-btn" id="uploadBtn" aria-label="Subir aplicación">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="large-title">
+    <h1>Aplicaciones</h1>
+    <p id="storeStats">Cargando…</p>
+  </div>
+  <div class="search-row">
+    <div class="search-field">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg>
+      <input id="searchInput" type="text" placeholder="Buscar aplicaciones" autocomplete="off">
+    </div>
+    <button class="filter-btn" id="sortBtn" aria-label="Ordenar">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2.4" fill="var(--card)"/><circle cx="15" cy="12" r="2.4" fill="var(--card)"/><circle cx="7" cy="17" r="2.4" fill="var(--card)"/></svg>
+    </button>
+  </div>
+  <section id="appList" class="group"></section>
+  <p class="footnote">APKs en <code>apks/</code> · Descripciones en <code>md/</code></p>
+</main>
+
+<!-- ============ DETALLE DE APP ============ -->
+<div id="detailPage" class="detail-page">
+  <header class="navbar">
+    <div class="nav-inner">
+      <button class="back-btn" id="backBtn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        Tienda
+      </button>
+      <div class="nav-title" id="detailNavTitle"></div>
+      <span style="min-width:76px"></span>
+    </div>
+  </header>
+  <div class="detail-content" id="detailContent"></div>
+</div>
+
+<!-- ============ SHEET DE SUBIDA ============ -->
+<div id="sheetBackdrop" class="backdrop"></div>
+<div id="uploadSheet" class="sheet">
+  <div class="grabber"></div>
+  <div class="sheet-header">
+    <button class="sheet-cancel" id="cancelUpload">Cancelar</button>
+    <h2>Subir aplicación</h2>
+    <span style="min-width:70px"></span>
+  </div>
+  <div class="sheet-body">
+    <div class="path-info" id="destInfo">apks/…</div>
+
+    <div class="form-group">
+      <label>Nombre de la aplicación</label>
+      <input type="text" id="fName" placeholder="p. ej. noutube" autocomplete="off">
+      <p class="hint" id="existsHint"></p>
+    </div>
+
+    <div class="form-group">
+      <label>Versión</label>
+      <input type="text" id="fVersion" placeholder="p. ej. 3.0.6 (opcional)" autocomplete="off">
+      <p class="hint">Cada versión se guarda como un APK independiente dentro de la carpeta de la app.</p>
+    </div>
+
+    <div class="form-group">
+      <label>Archivo APK</label>
+      <label class="file-row" for="fApk" id="apkRow">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2.5"/><path d="M12 18h.01"/></svg>
+        <span id="apkFileName">Seleccionar archivo .apk</span>
+        <input type="file" id="fApk" accept=".apk,application/vnd.android.package-archive" hidden>
+      </label>
+    </div>
+
+    <div class="form-group">
+      <label>Icono (opcional)</label>
+      <input type="url" id="fImageUrl" placeholder="URL de la imagen (se descarga vía proxy)">
+      <label class="file-row" for="fIcon" id="iconRow">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+        <span id="iconFileName">…o selecciona una imagen local</span>
+        <input type="file" id="fIcon" accept="image/*" hidden>
+      </label>
+    </div>
+
+    <div class="form-group">
+      <label>Descripción (Markdown)</label>
+      <textarea id="fMd" placeholder="# Título&#10;&#10;Describe la aplicación con **Markdown**…"></textarea>
+      <p class="hint">Se guardará en <code id="mdDest">md/nombre.md</code> y podrás editarla desde la ficha de la app. Si ya existe, solo se reemplaza si escribes texto aquí.</p>
+    </div>
+
+    <div id="uploadStatus" class="status"></div>
+  </div>
+  <div class="sheet-footer">
+    <button class="primary-btn" id="doUploadBtn">Subir</button>
+  </div>
+</div>
+
+<!-- ============ ACTION SHEET + TOAST ============ -->
+<div id="actionBackdrop" class="backdrop" style="z-index:70"></div>
+<div id="actionSheet" class="action-sheet"></div>
+<div id="toast" class="toast"></div>
+
+<script>
+/* ================= CONFIGURACIÓN ================= */
+const PROXY_URL = 'http://192.168.1.33:94/raw?url=';
+const CSV_SEPARATOR = '⇄';
+const ROOT = location.pathname.slice(0, location.pathname.lastIndexOf('/') + 1);
+const APKS_DIR = ROOT + 'apks/';
+const MD_DIR   = ROOT + 'md/';
+const IMG_EXT  = /\.(png|jpe?g|webp|gif|svg|bmp|avif)$/i;
+
+/* ================= ESTADO ================= */
+let apps = [], appsByKey = new Map();
+let loading = true, loadError = null;
+let currentApp = null, mdRaw = null, mdError = null, editing = false;
+let sortMode = localStorage.getItem('iosStore.sort') || 'recent';
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeDecode = s => { try { return decodeURIComponent(s); } catch { return s; } };
+const appDirUrl = n => APKS_DIR + encodeURIComponent(n) + '/';
+const mdUrlFor  = n => MD_DIR + encodeURIComponent(n) + '.md';
+const cleanName = s => s.trim().replace(/[\\/:*?"<>|]/g,'').replace(/\s+/g,' ');
+const cleanVer  = s => s.trim().replace(/[\\/:*?"<>|]/g,'').replace(/\s+/g,'-');
+
+function fmtSize(b){
+  if(!b) return '—';
+  if(b >= 1048576) return (b/1048576).toFixed(2) + ' MB';
+  if(b >= 1024)    return (b/1024).toFixed(2) + ' KB';
+  return b + ' B';
+}
+const fmtDate = d => d.toLocaleString('es-ES');           // 9/11/2025, 12:45:02
+const fmtShort = d => d.toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'});
+function hueOf(s){ let h=0; for(const c of s) h=(h*31+c.charCodeAt(0))%360; return h; }
+
+/* ================= WEBDAV ================= */
+async function propfind(url){
+  const r = await fetch(url, { method:'PROPFIND', headers:{ Depth:'1' } });
+  if(!r.ok) throw new Error('PROPFIND ' + r.status);
+  return parsePropfind(await r.text(), url);
+}
+function parsePropfind(xml, baseUrl){
+  const doc = new DOMParser().parseFromString(xml, 'application/xml');
+  const base = new URL(baseUrl, location.href);
+  const basePath = safeDecode(base.pathname).replace(/\/+$/,'');
+  const out = [];
+  for(const r of doc.getElementsByTagNameNS('*','response')){
+    const href = r.getElementsByTagNameNS('*','href')[0]?.textContent || '';
+    if(!href) continue;
+    const url = new URL(href, location.href);
+    const path = safeDecode(url.pathname).replace(/\/+$/,'');
+    if(path === basePath) continue; // la propia carpeta
+    const name = safeDecode(url.pathname.replace(/\/+$/,'').split('/').pop());
+    const isDir = !!r.getElementsByTagNameNS('*','collection').length || href.endsWith('/');
+    const lm = r.getElementsByTagNameNS('*','getlastmodified')[0]?.textContent;
+    const sz = r.getElementsByTagNameNS('*','getcontentlength')[0]?.textContent;
+    out.push({ name, url:url.href, isDir, date: lm ? new Date(lm) : new Date(0), size: sz ? parseInt(sz,10) : 0 });
+  }
+  return out;
+}
+async function mkcol(url){
+  const r = await fetch(url, { method:'MKCOL' });
+  if(!(r.ok || r.status === 405)) throw new Error('MKCOL ' + r.status); // 405 = ya existe
+}
+async function put(url, body, type){
+  const r = await fetch(url, { method:'PUT', headers:{ 'Content-Type':type }, body });
+  if(!r.ok) throw new Error('PUT ' + r.status);
+}
+async function del(url){
+  const r = await fetch(url, { method:'DELETE' });
+  if(!r.ok && r.status !== 404) throw new Error('DELETE ' + r.status);
+}
+
+/* ================= CARGA DE LA TIENDA ================= */
+function cmpVer(a,b){
+  const na = (a.label.match(/\d+(\.\d+)*/)||['0'])[0].split('.').map(Number);
+  const nb = (b.label.match(/\d+(\.\d+)*/)||['0'])[0].split('.').map(Number);
+  for(let i=0;i<Math.max(na.length,nb.length);i++){
+    const d = (nb[i]||0) - (na[i]||0);
+    if(d) return d;
+  }
+  return b.date - a.date;
+}
+async function loadStore(){
+  loading = true; loadError = null; renderList();
+  $('#refreshBtn').classList.add('spin');
+  try{
+    // Crear apks/ y md/ si no existen (tolerante a servidores sin MKCOL)
+    try{ await mkcol(APKS_DIR); await mkcol(MD_DIR); }
+    catch(e){ console.warn('No se pudieron crear los directorios:', e); }
+
+    const rootEntries = await propfind(ROOT);
+    const rootFiles = rootEntries.filter(e => !e.isDir);
+
+    // Mappings antiguos de store.txt
+    const mappings = {};
+    if(rootFiles.some(f => f.name === 'store.txt')){
+      try{
+        const t = await (await fetch(ROOT + 'store.txt', {cache:'no-store'})).text();
+        t.split(/\r?\n/).forEach(l => {
+          const p = l.split(CSV_SEPARATOR);
+          if(p.length >= 2) mappings[p[1].trim()] = p[0].trim();
+        });
+      }catch{}
+    }
+
+    const map = new Map();
+    const getApp = name => {
+      const k = name.toLowerCase();
+      if(!map.has(k)) map.set(k, { name, key:k, iconUrl:null, versions:[], dirUrl:null, mdUrl:mdUrlFor(name) });
+      return map.get(k);
+    };
+    const mkVersion = (f, legacy=false) => ({ label:f.name.replace(/\.apk$/i,''), name:f.name, url:f.url, size:f.size, date:f.date, legacy });
+
+    // Nueva estructura: apks/<app>/<version>.apk
+    if(rootEntries.some(e => e.isDir && e.name === 'apks')){
+      const appDirs = (await propfind(APKS_DIR)).filter(e => e.isDir);
+      await Promise.all(appDirs.map(async d => {
+        const app = getApp(d.name);
+        app.dirUrl = d.url;
+        const files = (await propfind(d.url)).filter(e => !e.isDir);
+        files.filter(f => /\.apk$/i.test(f.name)).forEach(f => app.versions.push(mkVersion(f)));
+        const icon = files.find(f => /^icon\./i.test(f.name) && IMG_EXT.test(f.name)) || files.find(f => IMG_EXT.test(f.name));
+        if(icon) app.iconUrl = icon.url;
+      }));
+    }
+
+    // Compatibilidad: APKs sueltos en la raíz (versiones antiguas)
+    rootFiles.filter(f => /\.apk$/i.test(f.name)).forEach(f => {
+      const base = f.name.replace(/\.apk$/i,'');
+      const app = getApp(base);
+      app.versions.push(mkVersion(f, true));
+      if(!app.iconUrl){
+        const img = rootFiles.find(x => x.name === mappings[f.name])
+                 || rootFiles.find(x => IMG_EXT.test(x.name) && x.name.replace(IMG_EXT,'').toLowerCase() === base.toLowerCase());
+        if(img) app.iconUrl = img.url;
+      }
+    });
+
+    apps = [...map.values()].filter(a => a.versions.length);
+    apps.forEach(a => {
+      a.versions.forEach(v => { if(v.label.toLowerCase() === a.name.toLowerCase()) v.label = 'Inicial'; });
+      a.versions.sort(cmpVer);
+      a.latest = a.versions[0];
+    });
+    appsByKey = new Map(apps.map(a => [a.key, a]));
+    loading = false; renderList(); updateStats();
+  }catch(e){
+    console.error(e);
+    loading = false; loadError = e; renderList();
+  }finally{
+    $('#refreshBtn').classList.remove('spin');
+  }
+}
+function updateStats(){
+  const total = apps.reduce((n,a) => n + a.versions.length, 0);
+  $('#storeStats').textContent = `${apps.length} aplicaciones · ${total} versiones`;
+}
+
+/* ================= LISTA ================= */
+function iconHtml(a, size){
+  const st = size ? `style="width:${size}px;height:${size}px"` : '';
+  const h = hueOf(a.name);
+  if(a.iconUrl)
+    return `<div class="app-icon" ${st} data-hue="${h}" data-letter="${esc(a.name[0]||'?').toUpperCase()}"><img src="${a.iconUrl}" alt="" loading="lazy"></div>`;
+  return `<div class="app-icon letter" ${st} style="${size?`width:${size}px;height:${size}px;`:''}background:linear-gradient(135deg,hsl(${h},70%,55%),hsl(${(h+45)%360},70%,45%))">${esc((a.name[0]||'?').toUpperCase())}</div>`;
+}
+function bindIconFallbacks(root){
+  root.querySelectorAll('.app-icon img').forEach(img => {
+    img.addEventListener('error', () => {
+      const box = img.parentElement, h = box.dataset.hue || 200;
+      box.classList.add('letter');
+      box.style.background = `linear-gradient(135deg,hsl(${h},70%,55%),hsl(${(+h+45)%360},70%,45%))`;
+      box.textContent = box.dataset.letter || '?';
+    });
+  });
+}
+function sortItems(arr){
+  if(sortMode === 'name') arr.sort((a,b) => a.name.localeCompare(b.name,'es'));
+  else if(sortMode === 'size') arr.sort((a,b) => b.latest.size - a.latest.size);
+  else arr.sort((a,b) => b.latest.date - a.latest.date);
+}
+function renderList(){
+  const el = $('#appList');
+  if(loading){
+    el.innerHTML = Array.from({length:5}, () => `
+      <div class="skel-row">
+        <div class="skel" style="width:58px;height:58px;border-radius:14px"></div>
+        <div style="flex:1"><div class="skel" style="height:15px;width:55%;margin-bottom:8px"></div>
+        <div class="skel" style="height:11px;width:80%;margin-bottom:6px"></div>
+        <div class="skel" style="height:11px;width:65%"></div></div>
+        <div class="skel" style="width:82px;height:30px;border-radius:999px"></div>
+      </div>`).join('');
+    return;
+  }
+  if(loadError){
+    el.innerHTML = `<div class="empty"><h3>Error al cargar</h3><p>${esc(loadError.message)}</p><button class="pill-btn" id="retryBtn">Reintentar</button></div>`;
+    $('#retryBtn').onclick = loadStore;
+    return;
+  }
+  const q = $('#searchInput').value.trim().toLowerCase();
+  const items = apps.filter(a => a.name.toLowerCase().includes(q));
+  sortItems(items);
+  if(!items.length){
+    el.innerHTML = `<div class="empty">
+      <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2.5"/><path d="M12 18h.01"/></svg>
+      <h3>${q ? 'Sin resultados' : 'No hay aplicaciones'}</h3>
+      <p>${q ? 'Prueba con otro nombre.' : 'Sube tu primer APK para empezar.'}</p>
+      ${q ? '' : '<button class="pill-btn" id="emptyUpload">Subir aplicación</button>'}
+    </div>`;
+    const b = $('#emptyUpload'); if(b) b.onclick = openUpload;
+    return;
+  }
+  el.innerHTML = items.map(a => `
+    <div class="app-row" data-key="${esc(a.key)}">
+      ${iconHtml(a)}
+      <div class="app-meta">
+        <div class="app-name">${esc(a.name)}</div>
+        <div class="app-sub">Modificado: ${fmtDate(a.latest.date)}</div>
+        <div class="app-sub">Tamaño: ${fmtSize(a.latest.size)} · ${a.latest.label==='Inicial'?'Versión inicial':'v'+esc(a.latest.label)}</div>
+      </div>
+      <button class="install-btn" data-key="${esc(a.key)}">Instalar</button>
+    </div>`).join('');
+  el.querySelectorAll('.app-row').forEach(r => r.addEventListener('click', () => openApp(r.dataset.key)));
+  el.querySelectorAll('.install-btn').forEach(b => b.addEventListener('click', e => {
+    e.stopPropagation();
+    const a = appsByKey.get(b.dataset.key);
+    if(a) install(a, a.latest);
+  }));
+  bindIconFallbacks(el);
+}
+
+/* ================= INSTALAR (descargar) ================= */
+function install(a, v){
+  const link = document.createElement('a');
+  link.href = v.url; link.download = v.name;
+  document.body.appendChild(link); link.click(); link.remove();
+  toast(`Descargando ${a.name}${v.label==='Inicial'?'':' v'+v.label}`);
+}
+
+/* ================= DETALLE ================= */
+function openApp(key){
+  currentApp = appsByKey.get(key);
+  if(!currentApp) return;
+  mdRaw = null; mdError = null; editing = false;
+  renderDetail();
+  $('#detailPage').classList.add('open');
+  $('#detailPage').scrollTop = 0;
+  document.body.classList.add('locked');
+  loadMd();
+}
+function closeDetail(){
+  $('#detailPage').classList.remove('open');
+  document.body.classList.remove('locked');
+  currentApp = null;
+}
+const dlSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg>';
+const trashSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>';
+
+function renderDetail(){
+  const a = currentApp, latest = a.latest;
+  $('#detailNavTitle').textContent = a.name;
+  $('#detailContent').innerHTML = `
+    <div class="detail-head">
+      ${iconHtml(a,104)}
+      <div class="detail-head-meta">
+        <h1>${esc(a.name)}</h1>
+        <div class="cat">Aplicación · ${a.versions.length} ${a.versions.length===1?'versión':'versiones'}</div>
+        <button class="install-btn big" id="detailInstall">Instalar</button>
+        <div class="dl-hint">${latest.label==='Inicial'?'Versión inicial':'v'+esc(latest.label)} · ${fmtSize(latest.size)}</div>
+      </div>
+    </div>
+    <div class="stats-strip">
+      <div class="stat"><div class="k">Versiones</div><div class="v">${a.versions.length}</div></div>
+      <div class="stat"><div class="k">Tamaño</div><div class="v">${fmtSize(latest.size)}</div></div>
+      <div class="stat"><div class="k">Actualizado</div><div class="v">${fmtShort(latest.date)}</div></div>
+    </div>
+
+    <section>
+      <div class="section-head"><h2>Descripción</h2><button class="link-btn" id="mdEditBtn">Editar</button></div>
+      <div class="md-card" id="mdView"></div>
+      <div id="mdEditor" hidden>
+        <div class="seg">
+          <button id="segEdit" class="on">Editar</button>
+          <button id="segPreview">Vista previa</button>
+        </div>
+        <textarea id="mdTextarea" spellcheck="false"></textarea>
+        <div class="md-card" id="mdPreview" hidden></div>
+        <div class="editor-actions">
+          <button class="btn-gray" id="mdCancel">Cancelar</button>
+          <button class="btn-blue" id="mdSave">Guardar</button>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head"><h2>Versiones</h2></div>
+      <div class="group">
+        ${a.versions.map((v,i) => `
+          <div class="ver-row">
+            <div class="ver-meta">
+              <div class="ver-name">${esc(v.label)} ${i===0?'<span class="badge">Actual</span>':''}</div>
+              <div class="ver-sub">${fmtDate(v.date)} · ${fmtSize(v.size)}</div>
+            </div>
+            <button class="round-btn dl" data-i="${i}" aria-label="Descargar">${dlSvg}</button>
+            <button class="round-btn trash" data-i="${i}" aria-label="Eliminar">${trashSvg}</button>
+          </div>`).join('')}
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head"><h2>Información</h2></div>
+      <div class="group">
+        <div class="info-row"><span class="k">Modificado</span><span class="v">${fmtDate(latest.date)}</span></div>
+        <div class="info-row"><span class="k">Tamaño</span><span class="v">${fmtSize(latest.size)}</span></div>
+        <div class="info-row"><span class="k">Archivo</span><span class="v">${esc(latest.name)}</span></div>
+        <div class="info-row"><span class="k">Ubicación</span><span class="v">${latest.legacy?'raíz (antigua)':esc('apks/'+a.name+'/')}</span></div>
+        <div class="info-row"><span class="k">Descripción</span><span class="v">${esc('md/'+a.name+'.md')}</span></div>
+      </div>
+    </section>`;
+  bindIconFallbacks($('#detailContent'));
+  $('#detailInstall').onclick = () => install(a, latest);
+  $('#mdEditBtn').onclick = startEdit;
+  $('#mdCancel').onclick = cancelEdit;
+  $('#mdSave').onclick = saveMd;
+  $('#segEdit').onclick = () => setSeg(true);
+  $('#segPreview').onclick = () => setSeg(false);
+  $('#detailContent').querySelectorAll('.round-btn.dl').forEach(b => b.onclick = () => install(a, a.versions[+b.dataset.i]));
+  $('#detailContent').querySelectorAll('.round-btn.trash').forEach(b => b.onclick = () => confirmDelete(a.versions[+b.dataset.i]));
+  renderMdSection();
+}
+
+/* ---- Markdown: carga, autocreación y edición ---- */
+async function loadMd(){
+  const a = currentApp;
+  try{
+    const r = await fetch(a.mdUrl, {cache:'no-store'});
+    if(r.ok){ mdRaw = await r.text(); }
+    else if(r.status === 404){
+      // Crear el .md si no existe
+      mdRaw = `# ${a.name}\n\nAñade aquí la descripción de la aplicación en **Markdown**.\n`;
+      try{ await put(a.mdUrl, mdRaw, 'text/markdown; charset=utf-8'); }catch(e){ console.warn(e); }
+    } else throw new Error('HTTP ' + r.status);
+  }catch(e){ mdRaw = null; mdError = e.message; }
+  if(currentApp === a) renderMdSection();
+}
+function renderMdSection(){
+  const view = $('#mdView'); if(!view) return;
+  $('#mdEditBtn').hidden = (mdRaw === null) || editing;
+  if(editing) return;
+  view.hidden = false; $('#mdEditor').hidden = true;
+  if(mdRaw !== null) view.innerHTML = mdToHtml(mdRaw);
+  else if(mdError) view.innerHTML = `<p style="color:var(--red)">Error al cargar la descripción: ${esc(mdError)}</p>`;
+  else view.innerHTML = '<div class="md-loading"><div class="spinner"></div></div>';
+}
+function startEdit(){
+  editing = true;
+  $('#mdEditBtn').hidden = true;
+  $('#mdView').hidden = true;
+  $('#mdEditor').hidden = false;
+  $('#mdTextarea').value = mdRaw || '';
+  setSeg(true);
+}
+function cancelEdit(){
+  editing = false;
+  renderMdSection();
+}
+function setSeg(isEdit){
+  $('#segEdit').classList.toggle('on', isEdit);
+  $('#segPreview').classList.toggle('on', !isEdit);
+  $('#mdTextarea').hidden = !isEdit;
+  $('#mdPreview').hidden = isEdit;
+  if(!isEdit) $('#mdPreview').innerHTML = mdToHtml($('#mdTextarea').value);
+}
+async function saveMd(){
+  const txt = $('#mdTextarea').value;
+  try{
+    await put(currentApp.mdUrl, txt, 'text/markdown; charset=utf-8');
+    mdRaw = txt; editing = false;
+    renderMdSection();
+    toast('Descripción guardada');
+  }catch(e){ toast('Error al guardar: ' + e.message, true); }
+}
+
+/* ---- Eliminar versiones ---- */
+function confirmDelete(v){
+  const last = currentApp.versions.length === 1;
+  showActionSheet({
+    title: `¿Eliminar «${v.label}»?`,
+    message: last
+      ? 'Es la única versión: la aplicación desaparecerá de la tienda. Esta acción no se puede deshacer.'
+      : `Se eliminará el archivo ${v.name}. Esta acción no se puede deshacer.`,
+    actions: [{ label:'Eliminar versión', style:'destructive', onSelect: () => doDelete(v) }]
+  });
+}
+async function doDelete(v){
+  const key = currentApp.key;
+  try{
+    await del(v.url);
+    toast('Versión eliminada');
+    await loadStore();
+    const a = appsByKey.get(key);
+    if(a){ currentApp = a; renderDetail(); }
+    else closeDetail();
+  }catch(e){ toast('Error al eliminar: ' + e.message, true); }
+}
+
+/* ================= MINI RENDER MARKDOWN ================= */
+function mdToHtml(md){
+  const blocks = [];
+  md = String(md).replace(/\r\n?/g,'\n').replace(/```[\w-]*\n?([\s\S]*?)```/g, (m,code) => {
+    blocks.push(`<pre><code>${esc(code.replace(/\n$/,''))}</code></pre>`);
+    return `\u0000B${blocks.length-1}\u0000`;
+  });
+  let html = '', list = null, para = [], bq = [];
+  const flushPara = () => { if(para.length){ html += `<p>${inline(para.join(' '))}</p>`; para = []; } };
+  const closeList = () => { if(list){ html += `</${list}>`; list = null; } };
+  const flushBq = () => { if(bq.length){ html += `<blockquote>${bq.map(inline).join('<br>')}</blockquote>`; bq = []; } };
+  for(const line of md.split('\n')){
+    let m;
+    if(m = line.match(/^\u0000B(\d+)\u0000$/)){ flushPara(); closeList(); flushBq(); html += blocks[+m[1]]; continue; }
+    if(/^\s*$/.test(line)){ flushPara(); closeList(); flushBq(); continue; }
+    if(m = line.match(/^(#{1,6})\s+(.*)$/)){ flushPara(); closeList(); flushBq(); const l=m[1].length; html += `<h${l}>${inline(m[2])}</h${l}>`; continue; }
+    if(/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line)){ flushPara(); closeList(); flushBq(); html += '<hr>'; continue; }
+    if(m = line.match(/^\s*>\s?(.*)$/)){ flushPara(); closeList(); bq.push(m[1]); continue; }
+    flushBq();
+    if(m = line.match(/^\s*[-*+]\s+(.*)$/)){ flushPara(); if(list!=='ul'){ closeList(); html+='<ul>'; list='ul'; } html += `<li>${inline(m[1])}</li>`; continue; }
+    if(m = line.match(/^\s*\d+[.)]\s+(.*)$/)){ flushPara(); if(list!=='ol'){ closeList(); html+='<ol>'; list='ol'; } html += `<li>${inline(m[1])}</li>`; continue; }
+    closeList(); para.push(line.trim());
+  }
+  flushPara(); closeList(); flushBq();
+  return html;
+}
+function safeUrl(u){ return /^(https?:\/\/|\/|\.\/|\.\.\/|data:image\/)/i.test(u); }
+function inline(s){
+  const codes = [];
+  s = s.replace(/`([^`]+)`/g, (m,c) => { codes.push('<code>'+esc(c)+'</code>'); return `\u0001${codes.length-1}\u0001`; });
+  s = esc(s);
+  s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+[^)]*)?\)/g, (m,alt,u) => safeUrl(u) ? `<img alt="${alt}" src="${u}" loading="lazy">` : alt);
+  s = s.replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+[^)]*)?\)/g, (m,t,u) => safeUrl(u) ? `<a href="${u}" target="_blank" rel="noopener">${t}</a>` : t);
+  s = s.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/__([^_]+)__/g,'<strong>$1</strong>');
+  s = s.replace(/(^|[^*\w])\*([^*\n]+)\*(?!\*)/g,'$1<em>$2</em>');
+  s = s.replace(/(^|[^_\w])_([^_\n]+)_(?!_)/g,'$1<em>$2</em>');
+  s = s.replace(/~~([^~]+)~~/g,'<del>$1</del>');
+  return s.replace(/\u0001(\d+)\u0001/g, (m,i) => codes[+i]);
+}
+
+/* ================= SUBIDA ================= */
+function openUpload(){
+  $('#fName').value=''; $('#fVersion').value=''; $('#fImageUrl').value=''; $('#fMd').value='';
+  $('#fApk').value=''; $('#fIcon').value='';
+  $('#apkFileName').textContent='Seleccionar archivo .apk'; $('#apkRow').classList.remove('has');
+  $('#iconFileName').textContent='…o selecciona una imagen local'; $('#iconRow').classList.remove('has');
+  $('#uploadStatus').className='status'; $('#uploadStatus').innerHTML='';
+  $('#doUploadBtn').disabled=false;
+  updateUploadPreview();
+  $('#sheetBackdrop').classList.add('show');
+  $('#uploadSheet').classList.add('show');
+  document.body.classList.add('locked');
+}
+function closeUpload(){
+  $('#sheetBackdrop').classList.remove('show');
+  $('#uploadSheet').classList.remove('show');
+  if(!currentApp) document.body.classList.remove('locked');
+}
+function deriveVersion(fileName){
+  const m = fileName.match(/(\d+(?:\.\d+)+)/);
+  if(m) return m[1];
+  const d = new Date(), p = n => String(n).padStart(2,'0');
+  return `${d.getFullYear()}.${p(d.getMonth()+1)}.${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
+}
+function updateUploadPreview(){
+  const name = cleanName($('#fName').value) || 'nombre';
+  const apk = $('#fApk').files[0];
+  const ver = cleanVer($('#fVersion').value) || (apk ? deriveVersion(apk.name) : 'versión');
+  $('#destInfo').textContent = `${APKS_DIR}${name}/${ver}.apk`;
+  $('#mdDest').textContent = `md/${name}.md`;
+  const hint = $('#existsHint');
+  if(appsByKey.has(name.toLowerCase())){
+    hint.textContent = '✓ La aplicación ya existe: se añadirá como nueva versión.';
+    hint.className = 'hint ok';
+  } else { hint.textContent = ''; hint.className = 'hint'; }
+}
+async function doUpload(){
+  const status = $('#uploadStatus');
+  const log = [];
+  const say = (cls) => { status.className = 'status ' + (cls||''); status.innerHTML = log.join('<br>'); };
+  const name = cleanName($('#fName').value);
+  const apk = $('#fApk').files[0] || null;
+  const iconFile = $('#fIcon').files[0] || null;
+  const imageUrl = $('#fImageUrl').value.trim();
+  const mdText = $('#fMd').value;
+  const exists = appsByKey.has(name.toLowerCase());
+
+  if(!name){ status.className='status err'; status.textContent='Escribe un nombre para la aplicación.'; return; }
+  if(!apk && !exists){ status.className='status err'; status.textContent='Para crear una aplicación nueva debes seleccionar un APK.'; return; }
+  if(!apk && !iconFile && !imageUrl && !mdText.trim()){ status.className='status err'; status.textContent='Selecciona un APK, un icono o escribe una descripción.'; return; }
+
+  const ver = cleanVer($('#fVersion').value) || (apk ? deriveVersion(apk.name) : '');
+  const dir = appDirUrl(name);
+  const mdUrl = mdUrlFor(name);
+  $('#doUploadBtn').disabled = true;
+
+  try{
+    log.push('• Creando directorios…'); say();
+    await mkcol(APKS_DIR); await mkcol(MD_DIR); await mkcol(dir);
+
+    // Listado actual de la carpeta (para comprobar versión duplicada e iconos antiguos)
+    let existing = [];
+    try{ existing = (await propfind(dir)).filter(e => !e.isDir); }catch{}
+
+    if(apk){
+      const fileName = ver + '.apk';
+      if(existing.some(f => f.name.toLowerCase() === fileName.toLowerCase()))
+        throw new Error(`La versión «${ver}» ya existe. Usa otra versión o elimina la antigua desde la ficha.`);
+      log.push(`• Subiendo ${fileName} (${fmtSize(apk.size)})…`); say();
+      await put(dir + encodeURIComponent(fileName), apk, 'application/vnd.android.package-archive');
+      log.push(`✓ APK guardado en apks/${name}/${fileName}`); say();
+    }
+
+    if(iconFile || imageUrl){
+      let blob;
+      if(iconFile){ blob = iconFile; }
+      else{
+        log.push('• Descargando imagen vía proxy…'); say();
+        const r = await fetch(PROXY_URL + encodeURIComponent(imageUrl));
+        if(!r.ok) throw new Error('Error al descargar imagen: ' + r.status);
+        blob = await r.blob();
+      }
+      const ext = (blob.type.split('/')[1] || 'png').replace('jpeg','jpg').replace('svg+xml','svg');
+      const iconName = 'icon.' + ext;
+      await put(dir + iconName, blob, blob.type || 'image/png');
+      // Eliminar iconos antiguos con otra extensión
+      for(const f of existing.filter(f => /^icon\./i.test(f.name) && f.name !== iconName)){
+        try{ await del(f.url); }catch{}
+      }
+      log.push(`✓ Icono guardado como ${iconName}`); say();
+    }
+
+    if(mdText.trim()){
+      await put(mdUrl, mdText, 'text/markdown; charset=utf-8');
+      log.push(`✓ Descripción guardada en md/${name}.md`); say();
+    } else {
+      const r = await fetch(mdUrl, {cache:'no-store'});
+      if(r.status === 404){
+        await put(mdUrl, `# ${name}\n\nAñade aquí la descripción de la aplicación en **Markdown**.\n`, 'text/markdown; charset=utf-8');
+        log.push(`✓ Creado md/${name}.md`); say();
+      }
+    }
+
+    log.push('<b>✓ Proceso completado</b>'); say('ok');
+    toast(exists ? 'Nueva versión subida' : 'Aplicación añadida');
+    setTimeout(() => { closeUpload(); loadStore(); }, 900);
+  }catch(e){
+    log.push('<b>Error:</b> ' + esc(e.message)); say('err');
+    $('#doUploadBtn').disabled = false;
+  }
+}
+
+/* ================= ACTION SHEET / TOAST ================= */
+function showActionSheet({title, message, actions}){
+  const sheet = $('#actionSheet');
+  const check = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+  let html = '<div class="as-group">';
+  if(title || message)
+    html += `<div class="as-header">${title?`<div class="as-title">${esc(title)}</div>`:''}${message?`<div class="as-msg">${esc(message)}</div>`:''}</div>`;
+  actions.forEach((a,i) => {
+    html += `<button class="as-btn ${a.style||''}" data-i="${i}">${a.checked?check:''}${esc(a.label)}</button>`;
+  });
+  html += '</div><div class="as-group"><button class="as-btn cancel" data-cancel>Cancelar</button></div>';
+  sheet.innerHTML = html;
+  sheet.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { closeActionSheet(); actions[+b.dataset.i].onSelect?.(); });
+  sheet.querySelector('[data-cancel]').onclick = closeActionSheet;
+  $('#actionBackdrop').classList.add('show');
+  sheet.classList.add('show');
+}
+function closeActionSheet(){
+  $('#actionBackdrop').classList.remove('show');
+  $('#actionSheet').classList.remove('show');
+}
+let toastTimer;
+function toast(msg, isErr=false){
+  const t = $('#toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (isErr ? ' err' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+/* ================= EVENTOS ================= */
+const SORTS = [
+  {id:'recent', label:'Más recientes'},
+  {id:'name',   label:'Nombre (A–Z)'},
+  {id:'size',   label:'Tamaño (mayor primero)'}
+];
+document.addEventListener('DOMContentLoaded', () => {
+  $('#uploadBtn').onclick = openUpload;
+  $('#cancelUpload').onclick = closeUpload;
+  $('#sheetBackdrop').onclick = closeUpload;
+  $('#doUploadBtn').onclick = doUpload;
+  $('#refreshBtn').onclick = loadStore;
+  $('#backBtn').onclick = closeDetail;
+  $('#searchInput').addEventListener('input', renderList);
+  $('#actionBackdrop').onclick = closeActionSheet;
+  $('#sortBtn').onclick = () => showActionSheet({
+    title:'Ordenar por',
+    actions: SORTS.map(s => ({
+      label:s.label, checked:s.id===sortMode,
+      onSelect:() => { sortMode=s.id; localStorage.setItem('iosStore.sort',s.id); renderList(); }
+    }))
+  });
+  ['fName','fVersion'].forEach(id => $('#'+id).addEventListener('input', updateUploadPreview));
+  $('#fApk').addEventListener('change', () => {
+    const f = $('#fApk').files[0];
+    $('#apkFileName').textContent = f ? `${f.name} (${fmtSize(f.size)})` : 'Seleccionar archivo .apk';
+    $('#apkRow').classList.toggle('has', !!f);
+    updateUploadPreview();
+  });
+  $('#fIcon').addEventListener('change', () => {
+    const f = $('#fIcon').files[0];
+    $('#iconFileName').textContent = f ? f.name : '…o selecciona una imagen local';
+    $('#iconRow').classList.toggle('has', !!f);
+  });
+  document.addEventListener('keydown', e => {
+    if(e.key !== 'Escape') return;
+    if($('#actionSheet').classList.contains('show')) closeActionSheet();
+    else if($('#uploadSheet').classList.contains('show')) closeUpload();
+    else if(currentApp) closeDetail();
+  });
+  loadStore();
+});
+</script>
+</body>
+</html>

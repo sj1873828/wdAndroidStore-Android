@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">wdAndroidStore</string>
+    <string name="nav_store">wdStore</string>
+    <string name="nav_installed">Instaladas</string>
+    <string name="nav_repositories">Repositorios</string>
+    <string name="action_refresh">Actualizar tienda</string>
+    <string name="action_upload_apk">Subir APK</string>
+    <string name="action_more_options">Opciones y servidor</string>
+    <string name="action_backup">Backup</string>
+    <string name="action_install">Instalar</string>
+    <string name="action_settings">Ajustes</string>
+    <string name="action_back">Volver</string>
+    <string name="cd_app_logo">Logo de wdandroidstore</string>
+</resources>
