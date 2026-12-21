@@ -17,6 +17,9 @@ import androidx.core.content.pm.PackageInfoCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import coil.ImageLoader
+import coil.disk.DiskCache
+import coil.memory.MemoryCache
+import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -210,12 +213,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     val imageLoader: ImageLoader = ImageLoader.Builder(application)
         .okHttpClient { webDavClient.okHttpClient }
-        .crossfade(false) // Snappy rendering on old devices
+        .crossfade(false)
+        .memoryCache { MemoryCache.Builder(application).maxSizePercent(0.15).build() }
+        .diskCache {
+            DiskCache.Builder().directory(File(application.cacheDir, "image_cache"))
+                .maxSizeBytes(100L * 1024 * 1024).build()
+        }
         .build()
 
     val publicImageLoader: ImageLoader = ImageLoader.Builder(application)
         .okHttpClient { fdroidRepoRepository.publicHttpClient }
         .crossfade(false)
+        .memoryCache { MemoryCache.Builder(application).maxSizePercent(0.15).build() }
+        .diskCache {
+            DiskCache.Builder().directory(File(application.cacheDir, "public_image_cache"))
+                .maxSizeBytes(100L * 1024 * 1024).build()
+        }
         .build()
 
     private val _uiState = MutableStateFlow(MainUiState())
