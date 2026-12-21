@@ -19,7 +19,6 @@ import androidx.lifecycle.viewModelScope
 import coil.ImageLoader
 import coil.disk.DiskCache
 import coil.memory.MemoryCache
-import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
