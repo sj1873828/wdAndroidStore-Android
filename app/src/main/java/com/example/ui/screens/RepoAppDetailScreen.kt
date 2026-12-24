@@ -133,6 +133,7 @@ fun RepoAppDetailScreen(
         onInstallVersion(selectedApp, ver.withSelectedAsset(asset))
     },
     onOpenInstalledApp: (String) -> Unit,
+    onDownloadVersion: (RepoApp, RepoAppVersion) -> Unit = { _, _ -> },
     onUninstallApp: (String) -> Unit,
     onCancelTransfer: () -> Unit
 ) {
@@ -454,7 +455,9 @@ fun RepoAppDetailScreen(
                                     isSameInstalled -> "Reinstalar v${app.latest.versionName}"
                                     else -> "Instalar (${SdkVersionUtil.formatFileSize(app.latest.sizeBytes)})"
                                 },
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                         if (installedApp != null) {
@@ -462,7 +465,21 @@ fun RepoAppDetailScreen(
                                 onClick = { onOpenInstalledApp(app.packageName) },
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
                             ) {
-                                Text("Abrir")
+                                Text("Abrir", maxLines = 1)
+                            }
+                            OutlinedButton(
+                                onClick = { onDownloadVersion(app, app.latest) },
+                                enabled = !isBusyWithLatest,
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                modifier = Modifier.testTag("repo_detail_download_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Download,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text("Descargar", maxLines = 1)
                             }
                             IconButton(
                                 onClick = { onUninstallApp(app.packageName) }

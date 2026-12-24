@@ -17,8 +17,6 @@ import androidx.core.content.pm.PackageInfoCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import coil.ImageLoader
-import coil.disk.DiskCache
-import coil.memory.MemoryCache
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -212,22 +210,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     val imageLoader: ImageLoader = ImageLoader.Builder(application)
         .okHttpClient { webDavClient.okHttpClient }
-        .crossfade(false)
-        .memoryCache { MemoryCache.Builder(application).maxSizePercent(0.15).build() }
-        .diskCache {
-            DiskCache.Builder().directory(File(application.cacheDir, "image_cache"))
-                .maxSizeBytes(100L * 1024 * 1024).build()
-        }
+        .crossfade(false) // Snappy rendering on old devices
         .build()
 
     val publicImageLoader: ImageLoader = ImageLoader.Builder(application)
         .okHttpClient { fdroidRepoRepository.publicHttpClient }
         .crossfade(false)
-        .memoryCache { MemoryCache.Builder(application).maxSizePercent(0.15).build() }
-        .diskCache {
-            DiskCache.Builder().directory(File(application.cacheDir, "public_image_cache"))
-                .maxSizeBytes(100L * 1024 * 1024).build()
-        }
         .build()
 
     private val _uiState = MutableStateFlow(MainUiState())
@@ -2527,6 +2515,79 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     _events.emit(UiEvent.ShowMessage("Descarga cancelada"))
                 } else {
                     _events.emit(UiEvent.ShowMessage("Error al descargar APK: ${err.message}", isError = true))
+                }
+            }
+        }
+        activeUpdateDownloadJobs[pkgLower] = job
+        activeTransferJob = job
+        job.invokeOnCompletion {
+            activeUpdateDownloadJobs.remove(pkgLower, job)
+        }
+    }
+
+    fun downloadRepoVersionToUserDownloads(app: RepoApp, version: RepoAppVersion) {
+        val pkgLower = app.packageName.lowercase(Locale.ROOT)
+        if (activeUpdateDownloadJobs[pkgLower]?.isActive == true) {
+            viewModelScope.launch {
+                _events.emit(UiEvent.ShowMessage("${app.name} ya se está descargando"))
+            }
+            return
+        }
+
+        val job = viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    transferProgress = TransferProgress(
+                        isActive = true,
+                        title = "Descargando a Descargas",
+                        detail = "${app.name} v${version.versionName}",
+                        bytesTransferred = 0L,
+                        totalBytes = version.sizeBytes,
+                        isCancellable = true
+                    )
+                )
+            }
+            runCatching {
+                val cachedRecord = deviceAppManager.findDownloadedApkRecord(
+                    app.packageName,
+                    version.versionCode
+                )
+                val record = cachedRecord ?: deviceAppManager.downloadHttpApkToDownloads(
+                    httpClient = fdroidRepoRepository.publicHttpClient,
+                    appName = app.name,
+                    packageName = app.packageName,
+                    versionName = version.versionName,
+                    versionCode = version.versionCode,
+                    apkUrl = version.apkUrl,
+                    expectedSize = version.sizeBytes,
+                    apkFileName = version.apkName,
+                    onProgress = { down, total ->
+                        _uiState.update {
+                            it.copy(
+                                transferProgress = it.transferProgress.copy(
+                                    bytesTransferred = down,
+                                    totalBytes = if (total > 0L) total else version.sizeBytes
+                                )
+                            )
+                        }
+                    }
+                )
+                deviceAppManager.saveApkRecordToUserDownloads(record)
+            }.onSuccess { savedPath ->
+                _uiState.update { it.copy(transferProgress = TransferProgress()) }
+                _events.emit(UiEvent.ShowMessage("APK guardado en $savedPath"))
+                viewModelScope.launch { refreshTempSummary() }
+            }.onFailure { err ->
+                _uiState.update { it.copy(transferProgress = TransferProgress()) }
+                if (err is CancellationException) {
+                    _events.emit(UiEvent.ShowMessage("Descarga cancelada"))
+                } else {
+                    _events.emit(
+                        UiEvent.ShowMessage(
+                            "Error al descargar APK: ${err.message}",
+                            isError = true
+                        )
+                    )
                 }
             }
         }

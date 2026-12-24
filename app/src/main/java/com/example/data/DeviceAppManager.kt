@@ -465,6 +465,83 @@ class DeviceAppManager(
         record
     }
 
+    suspend fun saveApkRecordToUserDownloads(record: PendingInstallRecord): String =
+        withContext(Dispatchers.IO) {
+            val sourceFile = record.filePath?.takeIf { it.isNotBlank() }?.let(::File)
+                ?.takeIf { it.exists() && it.length() > 0L }
+            val displayName = (sourceFile?.name ?: "${record.appName}_${record.versionCode}.apk")
+                .replace(Regex("""[\\/:*?"<>|]"""), "_")
+                .ifBlank { "aplicacion.apk" }
+            val mimeType = "application/vnd.android.package-archive"
+
+            fun openSource(): InputStream = sourceFile?.inputStream()
+                ?: context.contentResolver.openInputStream(Uri.parse(record.fileUriString))
+                ?: throw IOException("No se pudo leer el APK descargado")
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val resolver = context.contentResolver
+                val values = ContentValues().apply {
+                    put(MediaStore.Downloads.DISPLAY_NAME, displayName)
+                    put(MediaStore.Downloads.MIME_TYPE, mimeType)
+                    put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                    put(MediaStore.Downloads.IS_PENDING, 1)
+                }
+                val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                    ?: throw IOException("No se pudo crear el archivo en Descargas")
+                try {
+                    val output = resolver.openOutputStream(uri)
+                        ?: throw IOException("No se pudo escribir en Descargas")
+                    openSource().use { input ->
+                        BufferedOutputStream(output, 64 * 1024).use { buffered ->
+                            input.copyTo(buffered, 64 * 1024)
+                        }
+                    }
+                    val doneValues = ContentValues().apply {
+                        put(MediaStore.Downloads.IS_PENDING, 0)
+                    }
+                    resolver.update(uri, doneValues, null, null)
+                } catch (t: Throwable) {
+                    runCatching { resolver.delete(uri, null, null) }
+                    throw t
+                }
+                val savedName = resolver.query(
+                    uri,
+                    arrayOf(MediaStore.Downloads.DISPLAY_NAME),
+                    null,
+                    null,
+                    null
+                )?.use { cursor ->
+                    if (cursor.moveToFirst()) cursor.getString(0) else null
+                } ?: displayName
+                "Download/$savedName"
+            } else {
+                @Suppress("DEPRECATION")
+                val downloadsDir = Environment.getExternalStoragePublicDirectory(
+                    Environment.DIRECTORY_DOWNLOADS
+                ).apply { mkdirs() }
+                var destFile = File(downloadsDir, displayName)
+                if (destFile.exists()) {
+                    val baseName = displayName.removeSuffix(".apk")
+                    var suffix = 1
+                    while (destFile.exists()) {
+                        destFile = File(downloadsDir, "$baseName ($suffix).apk")
+                        suffix++
+                    }
+                }
+                try {
+                    openSource().use { input ->
+                        BufferedOutputStream(FileOutputStream(destFile), 64 * 1024).use { output ->
+                            input.copyTo(output, 64 * 1024)
+                        }
+                    }
+                } catch (t: Throwable) {
+                    runCatching { destFile.delete() }
+                    throw t
+                }
+                "Download/${destFile.name}"
+            }
+        }
+
     suspend fun findDownloadedApkRecord(packageName: String, versionCode: Long): PendingInstallRecord? =
         withContext(Dispatchers.IO) {
             if (packageName.isBlank()) return@withContext null

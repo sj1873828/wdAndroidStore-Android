@@ -467,6 +467,7 @@ fun WdAndroidStoreApp(viewModel: MainViewModel) {
                 viewModel.installRepoVersion(app, version, selectedAsset = asset, allowSignatureOverride = allowOverride)
             },
             onOpenInstalledApp = viewModel::openInstalledRepoApp,
+            onDownloadVersion = { app, version -> viewModel.downloadRepoVersionToUserDownloads(app, version) },
             onUninstallApp = viewModel::uninstallRepoApp,
             onCancelTransfer = viewModel::cancelActiveTransfer
         )
