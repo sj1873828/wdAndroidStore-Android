@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -17,11 +19,19 @@ jobs:
           set -o pipefail
           chmod +x gradlew
           ./gradlew --no-daemon assembleRelease 2>&1 | tee build.log
+      - name: Prepare versioned APK
+        id: apk
+        run: |
+          VERSION=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts | head -n 1)
+          APK=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          cp "$APK" "wdAndroidStore-$VERSION.apk"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          ls -lh "wdAndroidStore-$VERSION.apk"
       - name: Upload the release APK
         uses: actions/upload-artifact@v4
         with:
           name: wdandroidstore-release-apk
-          path: app/build/outputs/apk/release/*.apk
+          path: wdAndroidStore-*.apk
           if-no-files-found: error
       - name: Upload build log
         if: always()
@@ -30,3 +40,15 @@ jobs:
           name: wdandroidstore-build-log
           path: build.log
           if-no-files-found: ignore
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.apk.outputs.version }}
+          name: wdAndroidStore ${{ steps.apk.outputs.version }}
+          body: |
+            APK de wdAndroidStore ${{ steps.apk.outputs.version }} compilada automáticamente con GitHub Actions.
+
+            — Ángel
+          files: wdAndroidStore-${{ steps.apk.outputs.version }}.apk
+          fail_on_unmatched_files: true
+          overwrite_files: true
